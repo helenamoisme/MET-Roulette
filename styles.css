@@ -62,9 +62,10 @@ h1 { font: 400 clamp(5rem, 13vw, 10rem)/.79 var(--serif); letter-spacing: -.075e
 .vision p:not(.rail) { max-width: 46rem; }
 .lead { font-size: clamp(1.12rem, 2vw, 1.36rem); line-height: 1.56; }
 .demo { background: var(--rice); }
-.demo-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; column-gap: clamp(2rem, 6vw, 5rem); }
-.demo-reels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; }
+.demo-grid { display: grid; gap: 1.6rem; width: min(100% - 5rem, 64rem); }
+.demo-reels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 3vw, 2rem); }
 video { display: block; width: 100%; aspect-ratio: 640 / 682; object-fit: contain; background: #1b1816; }
+.demo-reels video { aspect-ratio: 9 / 16; max-height: min(84svh, 49rem); }
 figcaption { color: var(--muted); font-size: .88rem; line-height: 1.4; margin-top: .65rem; }
 .demo-grid p:not(.eyebrow) { max-width: 28rem; }
 .text-link { display: inline-block; color: var(--red); margin-top: 1.05rem; }
@@ -107,8 +108,8 @@ pre { overflow: auto; font: .83rem/1.65 ui-monospace, SFMono-Regular, Consolas, 
   .photo-credit { right: 1.125rem; }
   .vision, .demo-grid, .process-grid { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
   .rail { margin: 0; }
-  .demo-copy { grid-row: 1; }
-  .demo-reels { grid-template-columns: minmax(0, 1fr); max-width: 26rem; }
+  .demo-grid { width: min(100% - 2.25rem, 64rem); }
+  .demo-reels { grid-template-columns: minmax(0, 1fr); }
   .documentation { row-gap: 3rem; }
   .repo-inner { align-items: flex-start; flex-direction: column; }
 }
@@ -131,7 +132,7 @@ pre { overflow: auto; font: .83rem/1.65 ui-monospace, SFMono-Regular, Consolas, 
 }
 .process-gallery video { background: #1b1816; }
 .process-gallery figcaption strong { color: var(--ink); }
-.print-video { width: min(100%, 21rem); margin-top: 2.8rem; }
+.print-video { width: min(100%, 13.5rem); margin-top: 2.8rem; }
 .print-video video { aspect-ratio: 9 / 16; }
 .pointer-model { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: clamp(1.3rem, 4vw, 3rem); margin-top: 2.8rem; }
 .pointer-model img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
