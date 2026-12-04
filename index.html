@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MET Roulette is a physical art browser built by Helena Mo with an ESP32, a servo, and The Met Collection API.">
+  <meta name="theme-color" content="#161412">
+  <title>MET Roulette · Helena Mo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#vision">Skip to the project</a>
+  <header class="hero" id="top">
+    <div class="frame hero-inner">
+      <nav aria-label="Main navigation">
+        <a class="wordmark" href="#top">MET Roulette</a>
+        <div class="nav-links">
+          <a href="#demo">Demo</a>
+          <a href="#process">Process</a>
+          <a href="https://github.com/helenamoisme/MET-Roulette">GitHub</a>
+        </div>
+      </nav>
+      <div class="hero-copy">
+        <p class="eyebrow">A project by Helena Mo</p>
+        <h1>MET<br>Roulette</h1>
+        <p class="dek">A physical dial for discovering art from The Met, one object at a time.</p>
+        <a class="button" href="#demo">Watch the demo</a>
+      </div>
+    </div>
+    <a class="photo-credit" href="#credits">The Met Fifth Avenue, New York City</a>
+  </header>
+
+  <main>
+    <section id="vision" class="frame vision section" aria-labelledby="vision-title">
+      <h2 id="vision-title" class="eyebrow rail">Artistic vision</h2>
+      <div>
+        <p class="lead">I love visiting museums. Whenever I travel to a new city, I make a point of visiting its local museums. I also love exploring the museums in New York City, and The Met is my favorite. Its collection is so large that there is always something new to discover.</p>
+        <p>I thought it would be fun to use an ESP32 to show an artwork’s image, title, and object ID, with a physical pointer that turns to its category on a dial. That idea became MET Roulette. Pressing either button brings up a different object from The Met’s collection.</p>
+        <p>The dial has seven stops: Textiles, Furniture, Jewelry, Paintings, Ceramics, Sculpture, and Others. That last category leaves room for things like photographs, metalwork, and arms and armor.</p>
+      </div>
+    </section>
+
+    <section id="demo" class="demo section" aria-labelledby="demo-title">
+      <div class="frame demo-grid">
+        <div class="demo-reels">
+          <figure>
+            <video controls playsinline preload="none" poster="assets/demo-poster.webp" aria-label="MET Roulette prototype demonstration">
+              <source src="assets/demo.mp4" type="video/mp4">
+              <a href="assets/demo.mp4">Watch the original demonstration</a>
+            </video>
+            <figcaption>Live demonstration · 31 seconds</figcaption>
+          </figure>
+          <figure>
+            <video controls playsinline preload="none" poster="assets/additional-demo-poster.webp" aria-label="MET Roulette button presses and pointer movement">
+              <source src="assets/additional-demo.mp4" type="video/mp4">
+              <a href="assets/additional-demo.mp4">Watch the second demonstration</a>
+            </video>
+            <figcaption>More button presses and category changes · 32 seconds</figcaption>
+          </figure>
+        </div>
+        <div class="demo-copy">
+          <h2 id="demo-title" class="eyebrow">Prototype in use</h2>
+          <p>Watch the screen change and the pointer move as I press the button. The display shows the title and collection identifier so each surprise can be looked up later.</p>
+          <a class="text-link" href="https://metmuseum.github.io/">Explore The Met Collection API</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="process" class="frame section process" aria-labelledby="process-title">
+      <h2 id="process-title" class="eyebrow">Technical implementation</h2>
+      <div class="process-grid">
+        <div>
+          <p>Either button triggers the same draw. For a live draw, the ESP32 picks one of the seven categories, searches The Met’s API for on-view objects with images, and tries an object ID from the results. It then fetches that record and checks the <code>classification</code> and <code>objectName</code> fields against the chosen category. That lets me recognize an earring as Jewelry even if the museum catalogs it under its material. The Others filter excludes objects that match any of the six named groups.</p>
+          <p>Fetching the search results, the individual object record, and the image took long enough that early tests felt sluggish after each press. I moved that work to a background task. It decodes the small JPEG into a buffer and signals the main program through a queue. When I press a button, <code>requestArtwork()</code> checks the queue without waiting. If a live artwork is ready, the ESP32 displays its image, title, and object ID and moves the pointer to the same artwork’s category.</p>
+          <p>If the request is still running or the network is unavailable, the same press can show an object from a set of <strong>100 artworks stored on the ESP32</strong>. Each entry has a compact JPEG, a title, an object ID, and a category. The program skips recently displayed IDs across both sources. The local set keeps the dial usable while Wi-Fi connects or the next live result loads.</p>
+          <p>I tested the dial positions separately by sending <code>1</code> through <code>7</code> in the Arduino Serial Monitor. The SG90 takes a pulse width for each category. When Others sent the pointer too far, I lowered its setting from <strong>2250 to 2125 microseconds</strong>. That brought the target closer to the neighboring stop without shifting the other categories.</p>
+        </div>
+        <figure class="code-example">
+          <figcaption>Arduino sketch · excerpt from <code>requestArtwork()</code></figcaption>
+          <pre tabindex="0"><code><span class="kw">if</span> (xQueueReceive(fetchResults, &amp;result, <span class="number">0</span>) == pdTRUE) {
+  preloading = <span class="kw">false</span>;
+  <span class="kw">if</span> (result.status == FetchStatus::Ready
+      &amp;&amp; !recentlyShown(preparedArtwork.id)) {
+    displayArtwork(preparedArtwork, photoPixels,
+                   SCREEN_WIDTH, PHOTO_HEIGHT);
+    movePointer(result.category);
+    markShown(preparedArtwork.id);
+    startPreload();
+    <span class="kw">return</span>;
+  }
+}
+<span class="kw">if</span> (!showCachedArtwork() &amp;&amp; lastObjectId &lt; <span class="number">0</span>)
+  status("Could not load artwork", "Press to retry");
+<span class="kw">if</span> (!preloading) startPreload();</code></pre>
+          <div class="code-link"><a href="https://github.com/helenamoisme/MET-Roulette/blob/main/MetArtRoulette/MetArtRoulette.ino">Read the full Arduino sketch</a></div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="modeling" class="frame section modeling" aria-labelledby="modeling-title">
+      <div class="modeling-copy">
+        <h2 id="modeling-title" class="eyebrow">3D modeling &amp; iteration</h2>
+        <p>I started with the wrong assumption that my SG90 servo could rotate a full 360°. My first layout put the labels above and below the pivot, and I printed a stand for it. Once I ran the code and tested the servo, I realized the pointer could only sweep through a limited arc and could not reach every position in that layout.</p>
+        <p>I drew a second version on my iPad, arranging all seven categories within the pointer’s reachable sweep. Then I updated the stand in Onshape and printed it again. In that revision, I added the category names to a sketch and set the text extrusion to 2 mm so the labels would stand out from the surface.</p>
+        <p>The lettering was still blurry after printing. The small strokes were likely too fine for the printer to resolve cleanly, but the raised outlines were visible enough to tell the labels apart. I traced the raised letters with a black marker to give them more contrast.</p>
+      </div>
+      <div class="process-gallery">
+        <figure>
+          <img src="assets/process/first-dial.webp" width="823" height="738" loading="lazy" alt="Early iPad sketch with category labels in two rows on either side of a servo pivot.">
+          <figcaption><strong>First layout.</strong> Categories above and below the pivot.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/process/first-print.webp" loading="lazy" alt="First printed white stand with the ESP32 display and SG90 servo installed.">
+          <figcaption><strong>First print.</strong> Testing the assembled display and servo.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/process/revised-dial.webp" loading="lazy" alt="Revised iPad sketch with seven labels arranged along one side of the servo.">
+          <figcaption><strong>Second layout.</strong> Seven stops within one reachable sweep.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/process/cad-before-labels.webp" loading="lazy" alt="Onshape model of the stand with spaces for the display and motor before adding text.">
+          <figcaption><strong>Onshape model.</strong> The display and servo positioned in the stand.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/process/cad-raised-labels.webp" loading="lazy" alt="Upright Onshape view with category names and tick marks on the front of the stand.">
+          <figcaption><strong>Raised labels.</strong> Front view of the seven categories and tick marks.</figcaption>
+        </figure>
+        <figure id="modeling-demo">
+          <video controls playsinline preload="none" poster="assets/onshape-rotation-poster.webp" aria-label="Onshape screen recording rotating the stand and servo assembly">
+            <source src="assets/onshape-rotation.mp4" type="video/mp4">
+            <a href="assets/onshape-rotation.mp4">Watch the Onshape screen recording</a>
+          </video>
+          <figcaption><strong>Onshape screen recording.</strong> Rotating the assembled stand to show the display, servo opening, and raised labels.</figcaption>
+        </figure>
+      </div>
+      <div class="pointer-model">
+        <figure>
+          <img src="assets/process/pointer-model.webp" width="1230" height="515" loading="lazy" alt="Onshape model of a custom servo pointer with a round mounting hub, narrow stem, and rounded arrowhead.">
+          <figcaption>Custom servo pointer in Onshape.</figcaption>
+        </figure>
+        <div>
+          <p>I modeled the pointer as a separate part in Onshape, using the SG90 as a reference for the mounting hub. I sketched and extruded a circular base, a narrow stem, and an arrowhead, then rounded the edges. I shortened the pointer to 16.5 mm from the center of the servo shaft to the tip.</p>
+          <p>When the printed pointer was hard to mount, I tried a version with a larger center screw opening. When it came loose at Others, I moved that category’s target from 2250 to 2125 microseconds, closer to the neighboring stop.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="frame section documentation" aria-labelledby="ai-title">
+      <div>
+        <h2 id="ai-title" class="eyebrow">AI support</h2>
+        <p>I used OpenAI Codex (GPT-6.2 Sol Medium) to help debug the Arduino firmware. I described what I saw on the physical device, including the long wait after pressing a button and the pointer overshooting Others. Codex helped me build a local artwork fallback and adjust the SG90 setting for that category.</p>
+        <p>Example prompts (translated from Chinese)</p>
+        <ul>
+          <li>“The API is taking forever. Every time I press a button, I have to wait a long time for the picture to load. Can we store 100 artworks locally and show one of them while the ESP32 waits for Wi-Fi or the API?”</li>
+          <li>“The servo pointer goes too far when it points to Others. Can you reduce that angle a little so the pointer stops closer to the mark?”</li>
+        </ul>
+      </div>
+    </section>
+
+    <aside class="repo-band">
+      <div class="frame repo-inner">
+        <div>
+          <h2 class="eyebrow">Project files</h2>
+          <p>Arduino code, printable STL files, and the setup guide.</p>
+        </div>
+        <a class="button" href="https://github.com/helenamoisme/MET-Roulette">View on GitHub</a>
+      </div>
+    </aside>
+  </main>
+
+  <footer id="credits" class="frame footer">
+    <p>MET Roulette · Helena Mo</p>
+    <p>Hero photo © Epicgenius, <a href="https://commons.wikimedia.org/wiki/File:5_Av_Apr_2023_26.jpg">“5 Av Apr 2023 26”</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Resized and displayed with a crop.</p>
+  </footer>
+</body>
+</html>
