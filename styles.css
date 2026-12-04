@@ -131,6 +131,8 @@ pre { overflow: auto; font: .83rem/1.65 ui-monospace, SFMono-Regular, Consolas, 
 }
 .process-gallery video { background: #1b1816; }
 .process-gallery figcaption strong { color: var(--ink); }
+.print-video { width: min(100%, 21rem); margin-top: 2.8rem; }
+.print-video video { aspect-ratio: 9 / 16; }
 .pointer-model { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: clamp(1.3rem, 4vw, 3rem); margin-top: 2.8rem; }
 .pointer-model img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
 .documentation > div { max-width: 46rem; }
